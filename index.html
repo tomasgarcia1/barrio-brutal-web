@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#120e21">
+<title>Barrio Brutal · Fútbol callejero</title>
+<link rel="icon" href="index.icon.png">
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png">
+<style>
+@font-face{font-family:Anton;src:url(anton.ttf)}
+*{box-sizing:border-box}
+body,html{margin:0;background:#090810;color:#fff;overflow:hidden;touch-action:none;height:100%;font-family:system-ui,sans-serif}
+canvas{display:block;outline:0}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:linear-gradient(#140e2540,#180f29a8 57%,#090713 99%),url(sky.webp) center/cover}
+#loading img{display:block;width:min(66vw,82vh,530px);transform:rotate(-6deg);filter:drop-shadow(0 9px 3px #08031290);margin:0 0 4vh}
+#bar{width:min(70vw,57vh,330px)}
+#label{display:flex;justify-content:space-between;font:1rem Anton,Impact,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+#percent{color:#ffdf15}
+progress{margin-top:9px;display:block;width:100%;height:10px;transform:skew(-17deg);border:0;background:#392e4c;accent-color:#ffdf15}
+progress::-webkit-progress-bar{background:#392e4c}
+progress::-webkit-progress-value{background:#ffdf15}
+progress::-moz-progress-bar{background:#ffdf15}
+small{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));font:bold .8rem monospace;color:#f1eafa}
+#notice{max-width:35rem;padding:0 1.3rem;text-align:center;line-height:1.5}
+button{font:1rem Anton,Impact,sans-serif;letter-spacing:.06em;padding:.6rem 1.6rem;background:#ffdf15;color:#090810;cursor:pointer;border:none}
+@media(max-height:480px){#loading img{width:52vh}small{right:10px;bottom:5px}}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0" aria-label="Barrio Brutal, fútbol callejero 4 contra 4"></canvas>
+<section id="loading">
+<img src="logo.webp" alt="Barrio Brutal">
+<noscript>Activá JavaScript para jugar.</noscript>
+<div id="bar" hidden>
+<div id="label"><label for="progress">Preparando la cancha</label><span id="percent"></span></div>
+<progress id="progress" max="1"></progress>
+</div>
+<div id="notice" role="alert" hidden><p></p><button type="button" onclick="location.reload()">REINTENTAR</button></div>
+<small>v0.4.0 · f8552ae</small>
+</section>
+<script src="index.js"></script>
+<script>
+async function start() {
+  const bar = document.querySelector('#bar');
+  const progress = document.querySelector('#progress');
+  const config = {"args": [], "canvasResizePolicy": 2, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": true, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 9293752, "index.wasm": 39514754}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4};
+  if (!window.Engine) throw new Error('No se pudo descargar el motor. Revisá tu conexión.');
+  if (Engine.getMissingFeatures({threads:false}).length || !window.DecompressionStream) {
+    throw new Error('Para jugar necesitás un navegador actualizado con WebGL 2 y aceleración gráfica activada.');
+  }
+  bar.hidden = false;
+  // El motor descomprimido supera el límite por archivo del alojamiento.
+  const originalFetch = window.fetch;
+  const wasm = new URL('index.wasm', location.href).href;
+  window.fetch = async function (input, options) {
+    if (new URL(input.url || input, location.href).href !== wasm) return originalFetch(input, options);
+    const compressed = await originalFetch('motor.bin', options);
+    if (!compressed.ok) throw new Error('No se pudo descargar el motor.');
+    return new Response(compressed.body.pipeThrough(new DecompressionStream('gzip')), {
+      headers:{'Content-Type':'application/wasm','Content-Length':String(config.fileSizes['index.wasm'])}
+    });
+  };
+  try {
+    const engine = new Engine(config);
+    await engine.startGame({onProgress(done, total) {
+      // Godot puede notificar el último avance después de retirar la pantalla de carga.
+      if (!total || !progress.isConnected) return;
+      progress.value = done / total;
+      document.querySelector('#percent').textContent = Math.floor(100 * progress.value) + '%';
+    }});
+    document.querySelector('#loading').remove();
+    document.querySelector('#canvas').focus();
+  } finally {
+    window.fetch = originalFetch;
+  }
+}
+start().catch(error => {
+  console.error(error);
+  document.querySelector('#bar').hidden = true;
+  const notice = document.querySelector('#notice');
+  notice.querySelector('p').textContent = error.message?.startsWith('Para jugar') ? error.message :
+    'No se pudo iniciar el partido. Revisá la conexión y que WebGL 2 esté habilitado.';
+  notice.hidden = false;
+});
+</script>
+</body>
+</html>
