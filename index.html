@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#120e21">
-<title>Barrio Brutal · Fútbol callejero</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Picadito · Fútbol callejero</title>
 <link rel="icon" href="index.icon.png">
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png">
 <style>
@@ -25,26 +26,58 @@ small{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));font:bold .
 #notice{max-width:35rem;padding:0 1.3rem;text-align:center;line-height:1.5}
 button{font:1rem Anton,Impact,sans-serif;letter-spacing:.06em;padding:.6rem 1.6rem;background:#ffdf15;color:#090810;cursor:pointer;border:none}
 @media(max-height:480px){#loading img{width:52vh}small{right:10px;bottom:5px}}
+#rotate{display:none}
+@media (pointer:coarse) and (orientation:portrait){
+  #rotate{position:fixed;inset:0;display:grid;place-content:center;gap:1rem;text-align:center;background:#0c0c17;color:#ffdf20;font:1.65rem Anton,sans-serif}
+  #rotate img{width:75vw;transform:rotate(-6deg);margin:0 auto 2rem}
+  #rotate span{color:white;font:1rem system-ui}
+}
 </style>
 </head>
 <body>
-<canvas id="canvas" tabindex="0" aria-label="Barrio Brutal, fútbol callejero 4 contra 4"></canvas>
+<canvas id="canvas" tabindex="0" aria-label="Picadito, fútbol callejero 4 contra 4"></canvas>
 <section id="loading">
-<img src="logo.webp" alt="Barrio Brutal">
+<img src="logo.webp" alt="Picadito">
 <noscript>Activá JavaScript para jugar.</noscript>
 <div id="bar" hidden>
 <div id="label"><label for="progress">Preparando la cancha</label><span id="percent"></span></div>
 <progress id="progress" max="1"></progress>
 </div>
 <div id="notice" role="alert" hidden><p></p><button type="button" onclick="location.reload()">REINTENTAR</button></div>
-<small>v0.6.0 · 217de95</small>
+<small>v0.6.0 · 83189f1</small>
 </section>
+<div id="rotate"><img src="logo.webp" alt="Picadito">Girá el celu para jugar<span>Tocá para entrar en pantalla completa</span></div>
+<script>
+if (matchMedia('(pointer:coarse)').matches) {
+  const root = document.documentElement;
+  const request = root.requestFullscreen || root.webkitRequestFullscreen;
+  const full = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const hint = document.querySelector('#rotate span');
+  const sync = () => { hint.hidden = !request || !!full(); };
+  sync();
+  for (const event of ['fullscreenchange','webkitfullscreenchange']) document.addEventListener(event, sync);
+  let pending = false;
+  async function landscape() {
+    if (pending || full()) return;
+    pending = true;
+    try {
+      if (request) await request.call(root);
+      await screen.orientation?.lock?.('landscape');
+    } catch {
+      // El aviso en vertical cubre navegadores sin bloqueo de orientación.
+      hint.hidden = true;
+    } finally { pending = false; }
+  }
+  document.addEventListener('pointerup', landscape, true);
+  document.addEventListener('keydown', landscape, true);
+}
+</script>
 <script src="index.js"></script>
 <script>
 async function start() {
   const bar = document.querySelector('#bar');
   const progress = document.querySelector('#progress');
-  const config = {"args": [], "canvasResizePolicy": 2, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": true, "executable": "index", "experimentalVK": true, "fileSizes": {"index.pck": 9404500, "index.wasm": 39514754}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4};
+  const config = {"args": [], "canvasResizePolicy": 2, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": true, "executable": "index", "experimentalVK": true, "fileSizes": {"index.pck": 10084620, "index.wasm": 39514754}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4};
   if (!window.Engine) throw new Error('No se pudo descargar el motor. Revisá tu conexión.');
   if (Engine.getMissingFeatures({threads:false}).length || !window.DecompressionStream) {
     throw new Error('Para jugar necesitás un navegador actualizado con WebGL 2 y aceleración gráfica activada.');
